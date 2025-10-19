@@ -1,10 +1,19 @@
+#include "server.hpp"
 #include <iostream>
-#include <unistd.h>
-#include <arpa/inet.h>
 #include <cstring>
-#include "threadpool.hpp"
+#include <unistd.h>
+#include <sys/socket.h>
 
-void handle_client(int cfd, sockaddr_in caddr){
+Server::Server(unsigned short port) : server_fd(-1), port(port){}
+
+Server::~Server(){
+    if(server_fd != -1){
+        close(server_fd);
+        std::cout << "Server closed" << std::endl;
+    }
+}
+
+void Server::handle_client(int cfd, sockaddr_in caddr){
     char ip[32];
     inet_ntop(AF_INET, &caddr.sin_addr.s_addr, ip, sizeof(ip));
     int port = ntohs(caddr.sin_port);
@@ -21,58 +30,63 @@ void handle_client(int cfd, sockaddr_in caddr){
         }else if(len == 0){
             printf("[-] Client %s:%d disconnected.\n", ip, port);
             break;
-        }
-        else{
+        }else{
             perror("recv error");
             break;
         }
     }
+
     close(cfd);
 }
 
-
-int main(){
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if(fd == -1){
-        perror("socket creation error");
-        return -1;
+bool Server::start(){
+    server_fd = socket(AF_INET, SOCK_STREAM, 0);
+    if(server_fd == -1){
+        perror("socket creation error!");
+        return false;
     }
 
     int opt = 1;
-    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
-
+    if(setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) == -1){
+        perror("setsockopt error");
+        close(server_fd);
+        server_fd = -1;
+        return false;
+    }
 
     struct sockaddr_in saddr{};
     saddr.sin_family = AF_INET;
-    saddr.sin_port = htons(9999);
+    saddr.sin_port = htons(port);
     saddr.sin_addr.s_addr = INADDR_ANY;
 
-    if(bind(fd, (struct sockaddr*)&saddr, sizeof(saddr)) == -1){
+    if(bind(server_fd, (struct sockaddr*)&saddr, sizeof(saddr)) == -1){
         perror("bind error");
-        return -1;
+        close(server_fd);
+        server_fd = -1;
+        return false;
     }
-
-    if(listen(fd, 128) == -1){
+    
+    if(listen(server_fd, 128) == -1){
         perror("listen error");
-        return -1;
+        close(server_fd);
+        server_fd = -1;
+        return false;
     }
 
-    printf("Server listening on port 9999 (thread pool mode)...\n");
-
-    ThreadPool pool;
+    printf("Server listening on port %d (thread pool mode)...\n", port);
 
     while(true){
         struct sockaddr_in caddr{};
         socklen_t addrlen = sizeof(caddr);
-        int cfd = accept(fd, (struct sockaddr*)&caddr, &addrlen);
+        int cfd = accept(server_fd, (struct sockaddr*)&caddr, &addrlen);
         if(cfd == -1){
-            perror("accept error");
+            perror("accetp error");
             continue;
         }
-        pool.enqueue(handle_client, cfd, caddr);
+
+        thread_pool.enqueue(handle_client, cfd, caddr);
     }
 
-    close(fd);
-
-    return 0;
+    return true;
 }
+

@@ -8,6 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "/home/zhifei/projects/network_server/src/main.cpp" "CMakeFiles/server.dir/src/main.cpp.o" "gcc" "CMakeFiles/server.dir/src/main.cpp.o.d"
   "/home/zhifei/projects/network_server/src/server.cpp" "CMakeFiles/server.dir/src/server.cpp.o" "gcc" "CMakeFiles/server.dir/src/server.cpp.o.d"
   "/home/zhifei/projects/network_server/src/threadpool.cpp" "CMakeFiles/server.dir/src/threadpool.cpp.o" "gcc" "CMakeFiles/server.dir/src/threadpool.cpp.o.d"
   )
