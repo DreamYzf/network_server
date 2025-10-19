@@ -129,6 +129,30 @@ server/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/server.dir/build.make CMakeFiles/server.dir/build
 .PHONY : server/fast
 
+src/epoll.o: src/epoll.cpp.o
+.PHONY : src/epoll.o
+
+# target to build an object file
+src/epoll.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/server.dir/build.make CMakeFiles/server.dir/src/epoll.cpp.o
+.PHONY : src/epoll.cpp.o
+
+src/epoll.i: src/epoll.cpp.i
+.PHONY : src/epoll.i
+
+# target to preprocess a source file
+src/epoll.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/server.dir/build.make CMakeFiles/server.dir/src/epoll.cpp.i
+.PHONY : src/epoll.cpp.i
+
+src/epoll.s: src/epoll.cpp.s
+.PHONY : src/epoll.s
+
+# target to generate assembly for a file
+src/epoll.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/server.dir/build.make CMakeFiles/server.dir/src/epoll.cpp.s
+.PHONY : src/epoll.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -210,6 +234,9 @@ help:
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
 	@echo "... server"
+	@echo "... src/epoll.o"
+	@echo "... src/epoll.i"
+	@echo "... src/epoll.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"

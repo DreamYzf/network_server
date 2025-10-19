@@ -3,12 +3,14 @@
 
 #include <arpa/inet.h>
 #include "threadpool.hpp"
+#include "epoll.hpp"
 
 class Server{
     private:
         int server_fd;
         unsigned short port;
         ThreadPool thread_pool;
+        Epoll epoll;
 
         static void handle_client(int cfd, sockaddr_in caddr);
 

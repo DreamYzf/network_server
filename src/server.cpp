@@ -3,8 +3,20 @@
 #include <cstring>
 #include <unistd.h>
 #include <sys/socket.h>
+#include <fcntl.h>
 
-Server::Server(unsigned short port) : server_fd(-1), port(port){}
+static void set_nonblocking(int fd){
+    int flags = fcntl(fd, F_GETFL, 0);
+    if(flags == -1){
+        perror("fcntl F_GETFL failed");
+        return;
+    }
+    if(fcntl(fd, F_SETFL, flags | O_NONBLOCK) == -1){
+        perror("fcntl F_SETFL failed");
+    }
+}
+
+Server::Server(unsigned short port) : server_fd(-1), port(port), epoll() {}
 
 Server::~Server(){
     if(server_fd != -1){
@@ -31,6 +43,9 @@ void Server::handle_client(int cfd, sockaddr_in caddr){
             printf("[-] Client %s:%d disconnected.\n", ip, port);
             break;
         }else{
+            if(errno == EAGAIN || errno == EWOULDBLOCK){
+                continue;
+            }
             perror("recv error");
             break;
         }
@@ -73,18 +88,42 @@ bool Server::start(){
         return false;
     }
 
+    set_nonblocking(server_fd);
+
+    if(epoll.add_fd(server_fd, EPOLLIN) == -1){
+        perror("epoll add listen fd error");
+        close(server_fd);
+        server_fd = -1;
+        return false;
+    }
+
     printf("Server listening on port %d (thread pool mode)...\n", port);
 
     while(true){
-        struct sockaddr_in caddr{};
-        socklen_t addrlen = sizeof(caddr);
-        int cfd = accept(server_fd, (struct sockaddr*)&caddr, &addrlen);
-        if(cfd == -1){
-            perror("accetp error");
+        int num_events = epoll.wait(-1);
+        if(num_events == -1){
+            perror("epoll wait error");
             continue;
         }
 
-        thread_pool.enqueue(handle_client, cfd, caddr);
+        for(int i = 0; i < num_events; ++i){
+            int fd = epoll.get_events()[i].data.fd;
+            uint32_t events = epoll.get_events()[i].events;
+
+            if (fd == server_fd && (events & EPOLLIN)) {
+                struct sockaddr_in caddr {};
+                socklen_t addrlen = sizeof(caddr);
+                int cfd = accept(server_fd, (struct sockaddr*)&caddr, &addrlen);
+                if (cfd == -1) {
+                    if (errno != EAGAIN && errno != EWOULDBLOCK) {
+                        perror("accept error");
+                    }
+                    continue;
+                }
+                thread_pool.enqueue(handle_client, cfd, caddr);
+            }
+        }
+
     }
 
     return true;
